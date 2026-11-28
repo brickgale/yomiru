@@ -13,9 +13,6 @@ const { profiles, activeProfileId, canAddProfile } = storeToRefs(profilesStore)
 const unlocking = ref<Profile | null>(null)
 const unlockOpen = ref(false)
 
-type TipSide = 'right' | 'bottom'
-const tipSides = ref<Record<string, TipSide>>({})
-
 const isCompactInitials = (initials: string) => initials.length > 1
 
 const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
@@ -38,24 +35,6 @@ const onSelectProfile = (profile: Profile) => {
 const onUnlockOpenChange = (open: boolean) => {
   unlockOpen.value = open
   if (!open) unlocking.value = null
-}
-
-const TIP_SIDE_OFFSET = 8
-const TIP_EDGE_PAD = 8
-/** Enough room for a short name like "Add profile" at 11px / 600. */
-const TIP_MIN_ROOM = 108
-
-const setTipSide = (id: string, event: Event) => {
-  const el = event.currentTarget as HTMLElement
-  const sidebar = el.closest('aside')
-  if (!sidebar) {
-    tipSides.value[id] = 'right'
-    return
-  }
-  const avatar = el.getBoundingClientRect()
-  const box = sidebar.getBoundingClientRect()
-  const room = box.right - avatar.right - TIP_SIDE_OFFSET - TIP_EDGE_PAD
-  tipSides.value[id] = room >= TIP_MIN_ROOM ? 'right' : 'bottom'
 }
 </script>
 
@@ -97,8 +76,6 @@ const setTipSide = (id: string, event: Event) => {
               :aria-label="
                 profileLabel(profile.name, profile.locked, profile.id === activeProfileId)
               "
-              @mouseenter="setTipSide(profile.id, $event)"
-              @focus="setTipSide(profile.id, $event)"
               @click="onSelectProfile(profile)"
             >
               {{ profile.initials }}
@@ -108,10 +85,10 @@ const setTipSide = (id: string, event: Event) => {
             </button>
           </TooltipTrigger>
           <TooltipContent
-            :side="tipSides[profile.id] ?? 'right'"
+            side="top"
             :side-offset="8"
             :avoid-collisions="false"
-            class="border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
+            class="z-[80] border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
           >
             {{ profile.name }}
           </TooltipContent>
@@ -122,18 +99,16 @@ const setTipSide = (id: string, event: Event) => {
               type="button"
               class="profile-avatar is-add"
               aria-label="Add profile"
-              @mouseenter="setTipSide('add', $event)"
-              @focus="setTipSide('add', $event)"
               @click="router.push({ path: '/settings/profiles/new' })"
             >
               <Plus :size="14" :stroke-width="2" />
             </button>
           </TooltipTrigger>
           <TooltipContent
-            :side="tipSides.add ?? 'right'"
+            side="top"
             :side-offset="8"
             :avoid-collisions="false"
-            class="border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
+            class="z-[80] border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
           >
             Add profile
           </TooltipContent>
