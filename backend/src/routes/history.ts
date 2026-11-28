@@ -1,8 +1,11 @@
 import { Router } from 'express'
 import { prisma } from '../index'
 import { getPagination, buildPaginatedResponse } from '../utils/pagination'
+import { getProfileId, resolveProfile } from '../middleware/profile'
 
 const router = Router()
+
+router.use(resolveProfile)
 
 /**
  * @swagger
@@ -29,6 +32,7 @@ const router = Router()
  */
 router.get('/', async (req, res) => {
   try {
+    const profileId = getProfileId(req)
     const pagination = getPagination(req.query, { defaultPageSize: 20 })
 
     let paginationParams = { skip: 0, take: 50 }
@@ -44,6 +48,7 @@ router.get('/', async (req, res) => {
 
     const [history, count] = await Promise.all([
       prisma.readingHistory.findMany({
+        where: { profileId },
         include: {
           manga: true,
         },
@@ -53,7 +58,7 @@ router.get('/', async (req, res) => {
         skip: paginationParams.skip,
         take: paginationParams.take,
       }),
-      prisma.readingHistory.count(),
+      prisma.readingHistory.count({ where: { profileId } }),
     ])
 
     totalItems = count
@@ -87,6 +92,7 @@ router.get('/manga/:mangaId', async (req, res) => {
   try {
     const history = await prisma.readingHistory.findMany({
       where: {
+        profileId: getProfileId(req),
         mangaId: req.params.mangaId,
       },
       orderBy: {
@@ -138,14 +144,13 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    // Find existing history entry for this manga
+    const profileId = getProfileId(req)
     const existing = await prisma.readingHistory.findFirst({
-      where: { mangaId },
+      where: { profileId, mangaId },
     })
 
     let history
     if (existing) {
-      // Update existing entry
       history = await prisma.readingHistory.update({
         where: { id: existing.id },
         data: {
@@ -155,9 +160,9 @@ router.post('/', async (req, res) => {
         },
       })
     } else {
-      // Create new entry
       history = await prisma.readingHistory.create({
         data: {
+          profileId,
           mangaId,
           chapterPath,
           pageNumber,
@@ -191,8 +196,14 @@ router.post('/', async (req, res) => {
  */
 router.delete('/:id', async (req, res) => {
   try {
+    const existing = await prisma.readingHistory.findFirst({
+      where: { id: req.params.id, profileId: getProfileId(req) },
+    })
+    if (!existing) {
+      return res.status(404).json({ error: 'History entry not found' })
+    }
     await prisma.readingHistory.delete({
-      where: { id: req.params.id },
+      where: { id: existing.id },
     })
     res.json({ success: true })
   } catch (error) {

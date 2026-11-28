@@ -6,6 +6,7 @@ import 'vue-sonner/style.css'
 import App from './App.vue'
 import { Home, SearchResults, MangaInfo, Reader, History, Bookmarks } from './views'
 import { APP_CONFIG } from './constants/app'
+import { useProfilesStore } from './stores/profiles'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -40,4 +41,12 @@ router.afterEach(to => {
 
 const pinia = createPinia()
 
-createApp(App).use(pinia).use(router).mount('#app')
+const app = createApp(App).use(pinia).use(router)
+
+const start = async () => {
+  const profiles = useProfilesStore(pinia)
+  await profiles.loadProfiles()
+  app.mount('#app')
+}
+
+start()

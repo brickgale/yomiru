@@ -2,6 +2,7 @@
 import { Library, Scroll, Bookmark, Settings } from 'lucide-vue-next'
 import { Logo } from '@/components/logo'
 import { APP_CONFIG } from '@/constants/app'
+import ProfileSwitcher from './ProfileSwitcher.vue'
 
 interface Props {
   isOpen: boolean
@@ -95,10 +96,11 @@ const handleNavigate = (navigateFn: () => void) => {
         </router-link>
       </nav>
 
-      <!-- Settings Button -->
-      <div class="p-4 pt-0 mt-auto space-y-1">
+      <!-- Profile switcher + Settings -->
+      <div class="mt-auto flex flex-col border-t border-border px-4 pb-4 pt-4">
+        <ProfileSwitcher />
         <button
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary w-full"
+          class="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary"
           @click="emit('toggle-settings')"
         >
           <Settings class="h-5 w-5" />
