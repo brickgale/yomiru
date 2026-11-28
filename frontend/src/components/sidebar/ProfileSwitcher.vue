@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Lock, Plus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useProfilesStore, type Profile } from '@/stores/profiles'
 import { UnlockProfileDialog } from '@/components/pin'
 
+const router = useRouter()
 const profilesStore = useProfilesStore()
 const { profiles, activeProfileId, canAddProfile } = storeToRefs(profilesStore)
 const unlocking = ref<Profile | null>(null)
@@ -72,7 +74,7 @@ const onUnlockOpenChange = (open: boolean) => {
         type="button"
         class="profile-avatar is-add"
         aria-label="Add profile"
-        @click="profilesStore.addProfile"
+        @click="router.push({ path: '/settings/profiles/new' })"
       >
         <Plus :size="14" :stroke-width="2" />
         <span class="profile-tip">Add profile</span>

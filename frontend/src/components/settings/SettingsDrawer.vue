@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { Drawer, DrawerContent, DrawerClose } from '@/components/ui/drawer'
 import { Button } from '@/components/ui'
 import { X } from 'lucide-vue-next'
@@ -15,6 +16,13 @@ const props = defineProps<Props>()
 const emit = defineEmits<{
   'update:open': [value: boolean]
 }>()
+
+const router = useRouter()
+
+const openProfiles = () => {
+  emit('update:open', false)
+  router.push('/settings/profiles')
+}
 
 const libraryDirectory = ref<string>('')
 const appVersion = ref<string>('...')
@@ -78,6 +86,17 @@ watch(
 
         <div class="flex-1 overflow-y-auto p-6">
           <div class="space-y-6">
+            <!-- Profiles -->
+            <div class="space-y-3">
+              <h3 class="text-sm font-semibold">Profiles</h3>
+              <p class="text-sm text-muted-foreground">
+                Add, edit, or lock the profiles on this device.
+              </p>
+              <Button variant="outline" class="w-full" @click="openProfiles"
+                >Manage profiles</Button
+              >
+            </div>
+
             <!-- Library Settings -->
             <div class="space-y-3">
               <h3 class="text-sm font-semibold">Library</h3>
