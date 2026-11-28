@@ -17,9 +17,9 @@ const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
 </script>
 
 <template>
-  <div class="group/profiles px-3">
+  <div class="profile-switcher px-3">
     <div
-      class="profile-switcher-label mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-opacity duration-150 group-hover/profiles:opacity-0 group-focus-within/profiles:opacity-0"
+      class="profile-switcher-label mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-opacity duration-150"
     >
       Switch profile
     </div>
@@ -63,6 +63,17 @@ const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
 </template>
 
 <style scoped>
+.profile-switcher-label {
+  /* Pin the muted color so a parent hover cannot invert or recolor the label. */
+  color: hsl(var(--muted-foreground));
+}
+
+/* Fade only while a tooltip is showing, not when the pointer is merely nearby. */
+.profile-switcher:has(.profile-avatar:hover) .profile-switcher-label,
+.profile-switcher:has(.profile-avatar:focus-visible) .profile-switcher-label {
+  opacity: 0;
+}
+
 .profile-switcher-stack {
   isolation: isolate;
 }
