@@ -1,8 +1,8 @@
 # Yomiru
 
-A simple manga/manhwa reader application with reading history, bookmarks, and progress tracking.
+A simple manga/manhwa reader application with reading history, bookmarks, progress tracking, and per-device profiles.
 
-![Yomiru Preview](/frontend/public/images/preview-yomiru.png)
+![Yomiru library with Continue reading and the profile switcher](frontend/public/images/preview-yomiru.png)
 
 ## Features
 
@@ -12,7 +12,24 @@ A simple manga/manhwa reader application with reading history, bookmarks, and pr
 - 📚 Reading history tracking
 - 🔖 Page bookmarks
 - 📊 Progress tracking
+- 👤 Multiple profiles with optional PIN lock
 - 🎨 Dark/Light theme support
+
+## Preview
+
+The screenshot above is the library home in the dark theme, including the Browse sidebar, Continue reading, and the profile switcher.
+
+![Who's reading launch screen](frontend/public/images/preview-whos-reading.png)
+
+**Who's reading** — full-screen profile picker shown when more than one profile exists. Locked profiles require a PIN.
+
+![Manage profiles](frontend/public/images/preview-manage-profiles.png)
+
+**Manage profiles** — add, edit, or lock profiles (up to five on a device).
+
+![Profile switcher with name tooltip](frontend/public/images/preview-profile-switcher.png)
+
+**Profile switcher** — change the active profile from the sidebar. Hover an avatar for its name; locked profiles show a lock icon.
 
 ## Requirements
 
