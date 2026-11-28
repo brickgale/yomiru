@@ -2,6 +2,21 @@ import axios from 'axios'
 
 const API_URL = '/api'
 
+let currentProfileId: string | null = null
+
+export function setCurrentProfileId(id: string | null) {
+  currentProfileId = id
+}
+
+axios.interceptors.request.use(config => {
+  const url = config.url ?? ''
+  if (currentProfileId && (url.startsWith('/api') || url.startsWith(API_URL))) {
+    config.headers = config.headers ?? {}
+    config.headers['X-Profile-Id'] = currentProfileId
+  }
+  return config
+})
+
 export interface Manga {
   id: string
   title: string
@@ -69,6 +84,22 @@ export interface PaginationInfo {
 export interface PaginatedResponse<T> {
   data: T[]
   pagination: PaginationInfo
+}
+
+export interface Profile {
+  id: string
+  name: string
+  initials: string
+  color: string
+  locked: boolean
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ProfilesResponse {
+  profiles: Profile[]
+  activeProfileId: string | null
 }
 
 export const api = {
@@ -257,6 +288,59 @@ export const api = {
       chapterPath,
       pageNumber,
     })
+    return data
+  },
+
+  // Profile endpoints (issue #3)
+  async getProfiles(): Promise<ProfilesResponse> {
+    const { data } = await axios.get(`${API_URL}/profiles`)
+    return data
+  },
+
+  async getActiveProfile(): Promise<Profile> {
+    const { data } = await axios.get(`${API_URL}/profiles/active`)
+    return data
+  },
+
+  async createProfile(input: {
+    name: string
+    initials?: string
+    color?: string
+    pin?: string
+  }): Promise<Profile> {
+    const { data } = await axios.post(`${API_URL}/profiles`, input)
+    return data
+  },
+
+  async updateProfile(
+    id: string,
+    input: { name?: string; initials?: string; color?: string }
+  ): Promise<Profile> {
+    const { data } = await axios.patch(`${API_URL}/profiles/${id}`, input)
+    return data
+  },
+
+  async deleteProfile(id: string, pin?: string): Promise<void> {
+    await axios.delete(`${API_URL}/profiles/${id}`, { data: pin ? { pin } : undefined })
+  },
+
+  async setProfilePin(id: string, pin: string, currentPin?: string): Promise<Profile> {
+    const { data } = await axios.post(`${API_URL}/profiles/${id}/pin`, { pin, currentPin })
+    return data
+  },
+
+  async removeProfilePin(id: string, pin: string): Promise<Profile> {
+    const { data } = await axios.delete(`${API_URL}/profiles/${id}/pin`, { data: { pin } })
+    return data
+  },
+
+  async verifyProfilePin(id: string, pin: string): Promise<{ valid: boolean }> {
+    const { data } = await axios.post(`${API_URL}/profiles/${id}/verify-pin`, { pin })
+    return data
+  },
+
+  async activateProfile(id: string, pin?: string): Promise<Profile> {
+    const { data } = await axios.post(`${API_URL}/profiles/${id}/activate`, pin ? { pin } : {})
     return data
   },
 }

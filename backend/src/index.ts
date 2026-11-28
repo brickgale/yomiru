@@ -8,6 +8,7 @@ import historyRoutes from './routes/history'
 import bookmarkRoutes from './routes/bookmark'
 import progressRoutes from './routes/progress'
 import settingsRoutes from './routes/settings'
+import profileRoutes from './routes/profile'
 import path from 'path'
 import { readFileSync } from 'fs'
 import { APP_CONFIG } from './constants/app'
@@ -81,6 +82,7 @@ app.use('/api/history', historyRoutes)
 app.use('/api/bookmarks', bookmarkRoutes)
 app.use('/api/progress', progressRoutes)
 app.use('/api/settings', settingsRoutes)
+app.use('/api/profiles', profileRoutes)
 
 // Health check
 app.get('/api/health', (req, res) => {

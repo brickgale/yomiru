@@ -9,76 +9,102 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Manga {
-  id          String   @id @default(uuid())
-  title       String
-  altTitle    String?
-  path        String   @unique
-  coverImage  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+model Profile {
+  id        String   @id @default(uuid())
+  name      String
+  initials  String
+  color     String
+  pinHash   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  histories   ReadingHistory[]
-  bookmarks   Bookmark[]
-  progress    ReadingProgress[]
+  histories ReadingHistory[]
+  bookmarks Bookmark[]
+  progress  ReadingProgress[]
+}
+
+model Manga {
+  id         String   @id @default(uuid())
+  title      String
+  altTitle   String?
+  path       String   @unique
+  coverImage String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  histories ReadingHistory[]
+  bookmarks Bookmark[]
+  progress  ReadingProgress[]
 }
 
 model ReadingHistory {
   id          String   @id @default(uuid())
+  profileId   String
   mangaId     String
   chapterPath String
   pageNumber  Int
   timestamp   DateTime @default(now()) @updatedAt
 
-  manga       Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  manga   Manga   @relation(fields: [mangaId], references: [id], onDelete: Cascade)
 
   @@index([mangaId])
   @@index([timestamp])
+  @@index([profileId])
 }
 
 model Bookmark {
   id          String   @id @default(uuid())
+  profileId   String
   mangaId     String
   chapterPath String
   pageNumber  Int
   note        String?
   createdAt   DateTime @default(now())
 
-  manga       Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  manga   Manga   @relation(fields: [mangaId], references: [id], onDelete: Cascade)
 
   @@index([mangaId])
+  @@index([profileId])
 }
 
 model ReadingProgress {
-  id              String   @id @default(uuid())
-  mangaId         String
-  lastChapterPath String
-  lastPageNumber  Int
+  id                  String   @id @default(uuid())
+  profileId           String
+  mangaId             String
+  lastChapterPath     String
+  lastPageNumber      Int
   farthestChapterPath String
   farthestPageNumber  Int
-  updatedAt       DateTime @updatedAt
+  updatedAt           DateTime @updatedAt
 
-  manga           Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  manga   Manga   @relation(fields: [mangaId], references: [id], onDelete: Cascade)
 
-  @@unique([mangaId])
+  @@unique([profileId, mangaId])
+  @@index([profileId])
 }
 
 model AppSettings {
-  id                  Int      @id @default(1)
+  id                Int      @id @default(1)
   // UI Settings
-  theme               String   @default("dark") // "dark", "light", "auto"
-  enableChapterView   Boolean  @default(true)
-  enableSideReader    Boolean  @default(false)
-  showPageNumbers     Boolean  @default(true)
-  
+  theme             String   @default("dark") // "dark", "light", "auto"
+  enableChapterView Boolean  @default(true)
+  enableSideReader  Boolean  @default(false)
+  showPageNumbers   Boolean  @default(true)
+
   // Reading Settings
-  readingDirection    String   @default("ltr") // "ltr" (left-to-right), "rtl" (right-to-left)
-  pageFitMode         String   @default("fit-width") // "fit-width", "fit-height", "original"
-  preloadNextPages    Int      @default(3)
-  autoMarkAsRead      Boolean  @default(true)
-  
+  readingDirection String  @default("ltr") // "ltr" (left-to-right), "rtl" (right-to-left)
+  pageFitMode      String  @default("fit-width") // "fit-width", "fit-height", "original"
+  preloadNextPages Int     @default(3)
+  autoMarkAsRead   Boolean @default(true)
+
   // Pagination Settings
-  defaultPageSize     Int      @default(20)
-  
-  updatedAt           DateTime @updatedAt
+  defaultPageSize Int @default(20)
+
+  // Active profile for this device (issue #3)
+  activeProfileId String?
+
+  updatedAt DateTime @updatedAt
 }

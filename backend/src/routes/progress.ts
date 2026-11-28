@@ -2,8 +2,11 @@ import { Router } from 'express'
 import { prisma } from '../index'
 import { promises as fs } from 'fs'
 import path from 'path'
+import { getProfileId, resolveProfile } from '../middleware/profile'
 
 const router = Router()
+
+router.use(resolveProfile)
 
 // Simple in-memory cache for chapter/page counts per manga
 interface MangaCountsCache {
@@ -59,39 +62,18 @@ async function getMangaCounts(mangaId: string, mangaPath: string): Promise<Manga
  *     responses:
  *       200:
  *         description: Reading progress for the manga
- *         content:
- *           application/json:
- *             schema:
- *               oneOf:
- *                 - type: 'null'
- *                 - type: object
- *                   properties:
- *                     id:
- *                       type: string
- *                     mangaId:
- *                       type: string
- *                     lastChapterPath:
- *                       type: string
- *                     lastPageNumber:
- *                       type: integer
- *                     farthestChapterPath:
- *                       type: string
- *                     farthestPageNumber:
- *                       type: integer
- *                     updatedAt:
- *                       type: string
- *                       format: date-time
- *                     overallProgress:
- *                       type: number
- *                       description: Overall reading progress as a percentage (0–100)
  *       500:
  *         description: Server error
  */
 router.get('/manga/:mangaId', async (req, res) => {
   try {
+    const profileId = getProfileId(req)
     const progress = await prisma.readingProgress.findUnique({
       where: {
-        mangaId: req.params.mangaId,
+        profileId_mangaId: {
+          profileId,
+          mangaId: req.params.mangaId,
+        },
       },
     })
 
@@ -175,9 +157,11 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    // Get existing progress
+    const profileId = getProfileId(req)
+    const progressKey = { profileId_mangaId: { profileId, mangaId } }
+
     const existingProgress = await prisma.readingProgress.findUnique({
-      where: { mangaId },
+      where: progressKey,
     })
 
     let farthestChapterPath = chapterPath
@@ -207,7 +191,7 @@ router.post('/', async (req, res) => {
     }
 
     const progress = await prisma.readingProgress.upsert({
-      where: { mangaId },
+      where: progressKey,
       update: {
         lastChapterPath: chapterPath,
         lastPageNumber: pageNumber,
@@ -215,6 +199,7 @@ router.post('/', async (req, res) => {
         farthestPageNumber,
       },
       create: {
+        profileId,
         mangaId,
         lastChapterPath: chapterPath,
         lastPageNumber: pageNumber,

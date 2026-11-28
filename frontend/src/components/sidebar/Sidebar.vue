@@ -2,6 +2,8 @@
 import { Library, Scroll, Bookmark, Settings } from 'lucide-vue-next'
 import { Logo } from '@/components/logo'
 import { APP_CONFIG } from '@/constants/app'
+import ProfileSwitcher from './ProfileSwitcher.vue'
+import ContinueReading from './ContinueReading.vue'
 
 interface Props {
   isOpen: boolean
@@ -71,34 +73,42 @@ const handleNavigate = (navigateFn: () => void) => {
       </div>
 
       <!-- Navigation -->
-      <nav class="space-y-1 p-4 flex-1 overflow-y-auto">
-        <router-link
-          v-for="item in navItems"
-          :key="item.to"
-          :to="item.to"
-          custom
-          v-slot="{ navigate, href, isExactActive }"
-        >
-          <a
-            :href="href"
-            :class="[
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              isExactActive
-                ? 'bg-primary/10 text-primary border-r-4 border-primary'
-                : 'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-            ]"
-            @click="e => handleNavigate(() => navigate(e))"
+      <nav class="p-4">
+        <div class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Browse
+        </div>
+        <div class="space-y-1">
+          <router-link
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            custom
+            v-slot="{ navigate, href, isExactActive }"
           >
-            <component :is="item.icon" class="h-5 w-5" />
-            {{ item.label }}
-          </a>
-        </router-link>
+            <a
+              :href="href"
+              :class="[
+                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                isExactActive
+                  ? 'bg-primary/10 text-primary border-r-4 border-primary'
+                  : 'text-muted-foreground hover:bg-primary/10 hover:text-primary',
+              ]"
+              @click="e => handleNavigate(() => navigate(e))"
+            >
+              <component :is="item.icon" class="h-5 w-5" />
+              {{ item.label }}
+            </a>
+          </router-link>
+        </div>
       </nav>
 
-      <!-- Settings Button -->
-      <div class="p-4 pt-0 mt-auto space-y-1">
+      <ContinueReading />
+
+      <!-- Profile switcher + Settings -->
+      <div class="mt-auto flex flex-col border-t border-border px-4 pb-4 pt-4">
+        <ProfileSwitcher />
         <button
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary w-full"
+          class="mt-3 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors text-muted-foreground hover:bg-primary/10 hover:text-primary"
           @click="emit('toggle-settings')"
         >
           <Settings class="h-5 w-5" />

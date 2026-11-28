@@ -1,5 +1,11 @@
 <template>
-  <div class="flex min-h-screen bg-background text-foreground">
+  <div v-if="isLaunchView" class="min-h-screen bg-background text-foreground">
+    <Toaster />
+    <RouteProgressBar />
+    <router-view />
+  </div>
+
+  <div v-else class="flex min-h-screen bg-background text-foreground">
     <Toaster />
     <RouteProgressBar />
 
@@ -23,7 +29,11 @@
         ]"
       >
         <router-view v-slot="{ Component }">
-          <component :is="Component" @toggle-sidebar="sidebarOpen = !sidebarOpen" />
+          <component
+            :is="Component"
+            :key="activeProfileId ?? 'no-profile'"
+            @toggle-sidebar="sidebarOpen = !sidebarOpen"
+          />
         </router-view>
       </main>
     </div>
@@ -35,19 +45,32 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 import { Toaster } from '@/components/ui/sonner'
 import { MainHeader } from '@/components/header'
 import { Sidebar } from '@/components/sidebar'
 import { SettingsDrawer } from '@/components/settings'
 import { RouteProgressBar } from '@/components/progress-bar'
+import { useProfilesStore } from '@/stores/profiles'
+import { useDark } from '@vueuse/core'
+
+useDark({
+  selector: 'html',
+  attribute: 'class',
+  valueDark: 'dark',
+  valueLight: '',
+})
 
 const route = useRoute()
+const { activeProfileId } = storeToRefs(useProfilesStore())
 
 // Hide header and sidebar in reader view (only when actively reading a chapter)
 const isReaderView = computed(
   (): boolean => !!(route.path.startsWith('/v/') && route.params.id && route.params.chapterId)
 )
+
+const isLaunchView = computed((): boolean => route.meta.layout === 'blank')
 
 // Initialize sidebar open state based on viewport width
 const sidebarOpen = ref(typeof window !== 'undefined' && window.innerWidth >= 1024)

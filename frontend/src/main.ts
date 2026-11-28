@@ -1,11 +1,29 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHistory } from 'vue-router'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+    layout?: 'blank'
+  }
+}
 import './style.css'
 import 'vue-sonner/style.css'
 import App from './App.vue'
-import { Home, SearchResults, MangaInfo, Reader, History, Bookmarks } from './views'
+import {
+  Home,
+  SearchResults,
+  MangaInfo,
+  Reader,
+  History,
+  Bookmarks,
+  WhoIsReading,
+  ManageProfiles,
+  EditProfile,
+} from './views'
 import { APP_CONFIG } from './constants/app'
+import { useProfilesStore } from './stores/profiles'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -30,6 +48,26 @@ const router = createRouter({
       meta: { title: `Reading History | ${APP_CONFIG.name}` },
     },
     { path: '/bookmarks', component: Bookmarks, meta: { title: `Bookmarks | ${APP_CONFIG.name}` } },
+    {
+      path: '/who',
+      component: WhoIsReading,
+      meta: { title: `Who's reading? | ${APP_CONFIG.name}`, layout: 'blank' },
+    },
+    {
+      path: '/settings/profiles',
+      component: ManageProfiles,
+      meta: { title: `Manage profiles | ${APP_CONFIG.name}` },
+    },
+    {
+      path: '/settings/profiles/new',
+      component: EditProfile,
+      meta: { title: `Add profile | ${APP_CONFIG.name}` },
+    },
+    {
+      path: '/settings/profiles/:id',
+      component: EditProfile,
+      meta: { title: `Edit profile | ${APP_CONFIG.name}` },
+    },
   ],
 })
 
@@ -38,6 +76,26 @@ router.afterEach(to => {
   document.title = typeof title === 'string' && title.trim() !== '' ? title : APP_CONFIG.name
 })
 
+router.beforeEach(to => {
+  if (to.meta.layout === 'blank' || to.path.startsWith('/settings/profiles')) {
+    return true
+  }
+  const profiles = useProfilesStore()
+  if (profiles.needsLaunchPicker) {
+    const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
+    return redirect ? { path: '/who', query: { redirect } } : { path: '/who' }
+  }
+  return true
+})
+
 const pinia = createPinia()
 
-createApp(App).use(pinia).use(router).mount('#app')
+const app = createApp(App).use(pinia).use(router)
+
+const start = async () => {
+  const profiles = useProfilesStore(pinia)
+  await profiles.loadProfiles()
+  app.mount('#app')
+}
+
+start()
