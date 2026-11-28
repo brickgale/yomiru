@@ -41,7 +41,7 @@ export const useProfilesStore = defineStore('profiles', () => {
     if (!profile || profile.id === activeProfileId.value) return
 
     if (profile.locked && !pin) {
-      // TODO(#3): hand off to the PIN unlock prompt once that screen exists.
+      // The sidebar switcher opens UnlockProfileDialog to collect the PIN first.
       return
     }
 

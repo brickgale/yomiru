@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Lock, Plus } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
-import { useProfilesStore } from '@/stores/profiles'
+import { useProfilesStore, type Profile } from '@/stores/profiles'
+import { UnlockProfileDialog } from '@/components/pin'
 
 const profilesStore = useProfilesStore()
 const { profiles, activeProfileId, canAddProfile } = storeToRefs(profilesStore)
+const unlocking = ref<Profile | null>(null)
+const unlockOpen = ref(false)
 
 const isCompactInitials = (initials: string) => initials.length > 1
 
@@ -13,6 +17,21 @@ const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
   if (isActive) parts.push('current profile')
   if (locked) parts.push('PIN locked')
   return parts.join(', ')
+}
+
+const onSelectProfile = (profile: Profile) => {
+  if (profile.id === activeProfileId.value) return
+  if (profile.locked) {
+    unlocking.value = profile
+    unlockOpen.value = true
+    return
+  }
+  void profilesStore.selectProfile(profile.id)
+}
+
+const onUnlockOpenChange = (open: boolean) => {
+  unlockOpen.value = open
+  if (!open) unlocking.value = null
 }
 </script>
 
@@ -40,7 +59,7 @@ const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
         :style="{ '--c': profile.color }"
         :aria-current="profile.id === activeProfileId ? 'true' : undefined"
         :aria-label="profileLabel(profile.name, profile.locked, profile.id === activeProfileId)"
-        @click="profilesStore.selectProfile(profile.id)"
+        @click="onSelectProfile(profile)"
       >
         {{ profile.initials }}
         <span v-if="profile.locked" class="profile-lock" aria-hidden="true">
@@ -59,6 +78,11 @@ const profileLabel = (name: string, locked: boolean, isActive: boolean) => {
         <span class="profile-tip">Add profile</span>
       </button>
     </div>
+    <UnlockProfileDialog
+      :profile="unlocking"
+      :open="unlockOpen"
+      @update:open="onUnlockOpenChange"
+    />
   </div>
 </template>
 
