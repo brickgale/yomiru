@@ -5,12 +5,16 @@ import { Lock, Plus, Settings2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useProfilesStore, type Profile } from '@/stores/profiles'
 import { UnlockProfileDialog } from '@/components/pin'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 const router = useRouter()
 const profilesStore = useProfilesStore()
 const { profiles, activeProfileId, canAddProfile } = storeToRefs(profilesStore)
 const unlocking = ref<Profile | null>(null)
 const unlockOpen = ref(false)
+
+type TipSide = 'right' | 'bottom'
+const tipSides = ref<Record<string, TipSide>>({})
 
 const isCompactInitials = (initials: string) => initials.length > 1
 
@@ -35,11 +39,29 @@ const onUnlockOpenChange = (open: boolean) => {
   unlockOpen.value = open
   if (!open) unlocking.value = null
 }
+
+const TIP_SIDE_OFFSET = 8
+const TIP_EDGE_PAD = 8
+/** Enough room for a short name like "Add profile" at 11px / 600. */
+const TIP_MIN_ROOM = 108
+
+const setTipSide = (id: string, event: Event) => {
+  const el = event.currentTarget as HTMLElement
+  const sidebar = el.closest('aside')
+  if (!sidebar) {
+    tipSides.value[id] = 'right'
+    return
+  }
+  const avatar = el.getBoundingClientRect()
+  const box = sidebar.getBoundingClientRect()
+  const room = box.right - avatar.right - TIP_SIDE_OFFSET - TIP_EDGE_PAD
+  tipSides.value[id] = room >= TIP_MIN_ROOM ? 'right' : 'bottom'
+}
 </script>
 
 <template>
   <div class="profile-switcher px-3">
-    <div class="mb-10 flex items-center justify-between gap-2">
+    <div class="mb-2 flex items-center justify-between gap-2">
       <div
         class="profile-switcher-label text-xs font-semibold uppercase tracking-wide text-muted-foreground"
       >
@@ -55,42 +77,69 @@ const onUnlockOpenChange = (open: boolean) => {
         <Settings2 :size="15" :stroke-width="2" />
       </button>
     </div>
-    <div
-      class="profile-switcher-stack flex items-center pl-0.5"
-      role="group"
-      aria-label="Switch profile"
-    >
-      <button
-        v-for="profile in profiles"
-        :key="profile.id"
-        type="button"
-        class="profile-avatar"
-        :class="{
-          'is-active': profile.id === activeProfileId,
-          'is-compact': isCompactInitials(profile.initials),
-        }"
-        :style="{ '--c': profile.color }"
-        :aria-current="profile.id === activeProfileId ? 'true' : undefined"
-        :aria-label="profileLabel(profile.name, profile.locked, profile.id === activeProfileId)"
-        @click="onSelectProfile(profile)"
+    <TooltipProvider :delay-duration="0">
+      <div
+        class="profile-switcher-stack flex items-center pl-0.5"
+        role="group"
+        aria-label="Switch profile"
       >
-        {{ profile.initials }}
-        <span v-if="profile.locked" class="profile-lock" aria-hidden="true">
-          <Lock :size="7" :stroke-width="2.5" />
-        </span>
-        <span class="profile-tip">{{ profile.name }}</span>
-      </button>
-      <button
-        v-if="canAddProfile"
-        type="button"
-        class="profile-avatar is-add"
-        aria-label="Add profile"
-        @click="router.push({ path: '/settings/profiles/new' })"
-      >
-        <Plus :size="14" :stroke-width="2" />
-        <span class="profile-tip">Add profile</span>
-      </button>
-    </div>
+        <Tooltip v-for="profile in profiles" :key="profile.id">
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              class="profile-avatar"
+              :class="{
+                'is-active': profile.id === activeProfileId,
+                'is-compact': isCompactInitials(profile.initials),
+              }"
+              :style="{ '--c': profile.color }"
+              :aria-current="profile.id === activeProfileId ? 'true' : undefined"
+              :aria-label="
+                profileLabel(profile.name, profile.locked, profile.id === activeProfileId)
+              "
+              @mouseenter="setTipSide(profile.id, $event)"
+              @focus="setTipSide(profile.id, $event)"
+              @click="onSelectProfile(profile)"
+            >
+              {{ profile.initials }}
+              <span v-if="profile.locked" class="profile-lock" aria-hidden="true">
+                <Lock :size="7" :stroke-width="2.5" />
+              </span>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent
+            :side="tipSides[profile.id] ?? 'right'"
+            :side-offset="8"
+            :avoid-collisions="false"
+            class="border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
+          >
+            {{ profile.name }}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip v-if="canAddProfile">
+          <TooltipTrigger as-child>
+            <button
+              type="button"
+              class="profile-avatar is-add"
+              aria-label="Add profile"
+              @mouseenter="setTipSide('add', $event)"
+              @focus="setTipSide('add', $event)"
+              @click="router.push({ path: '/settings/profiles/new' })"
+            >
+              <Plus :size="14" :stroke-width="2" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent
+            :side="tipSides.add ?? 'right'"
+            :side-offset="8"
+            :avoid-collisions="false"
+            class="border-0 bg-foreground px-2 py-[3px] text-[11px] font-semibold leading-tight text-background shadow-md"
+          >
+            Add profile
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
     <UnlockProfileDialog
       :profile="unlocking"
       :open="unlockOpen"
@@ -193,49 +242,8 @@ const onUnlockOpenChange = (open: boolean) => {
   pointer-events: none;
 }
 
-.profile-tip {
-  position: absolute;
-  left: 50%;
-  top: auto;
-  bottom: calc(100% + 8px);
-  z-index: 20;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: hsl(var(--foreground));
-  color: hsl(var(--background));
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.25;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  translate: -50% -2px;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
-  transition:
-    opacity 0.16s ease,
-    translate 0.16s ease;
-}
-
-.profile-tip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  translate: -50% 0;
-  border: 5px solid transparent;
-  border-top-color: hsl(var(--foreground));
-}
-
-.profile-avatar:hover .profile-tip,
-.profile-avatar:focus-visible .profile-tip {
-  opacity: 1;
-  translate: -50% 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .profile-avatar,
-  .profile-tip {
+  .profile-avatar {
     transition-duration: 0.01ms;
   }
 
