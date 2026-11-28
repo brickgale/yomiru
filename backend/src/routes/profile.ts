@@ -7,6 +7,7 @@ import {
   normalizeInitials,
   normalizeName,
   toPublicProfile,
+  sortProfilesByCreatedAt,
 } from '../utils/profile'
 import { getStoredActiveProfileId, setStoredActiveProfileId } from '../middleware/profile'
 
@@ -27,11 +28,13 @@ const router = Router()
 router.get('/', async (req, res) => {
   try {
     const [profiles, activeProfileId] = await Promise.all([
-      prisma.profile.findMany({ orderBy: { createdAt: 'asc' } }),
+      prisma.profile.findMany(),
       getStoredActiveProfileId(),
     ])
     res.json({
-      profiles: profiles.map(profile => toPublicProfile(profile, activeProfileId)),
+      profiles: sortProfilesByCreatedAt(profiles).map(profile =>
+        toPublicProfile(profile, activeProfileId)
+      ),
       activeProfileId,
     })
   } catch (error) {
@@ -256,7 +259,8 @@ router.delete('/:id', async (req, res) => {
     await prisma.profile.delete({ where: { id: existing.id } })
 
     if (wasActive) {
-      const next = await prisma.profile.findFirst({ orderBy: { createdAt: 'asc' } })
+      const remaining = sortProfilesByCreatedAt(await prisma.profile.findMany())
+      const next = remaining[0]
       if (next) {
         await setStoredActiveProfileId(next.id)
       }

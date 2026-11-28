@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Lock, Plus } from 'lucide-vue-next'
+import { Lock, Plus, Settings2 } from 'lucide-vue-next'
 import { storeToRefs } from 'pinia'
 import { useProfilesStore, type Profile } from '@/stores/profiles'
 import { UnlockProfileDialog } from '@/components/pin'
@@ -39,10 +39,21 @@ const onUnlockOpenChange = (open: boolean) => {
 
 <template>
   <div class="profile-switcher px-3">
-    <div
-      class="profile-switcher-label mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground transition-opacity duration-150"
-    >
-      Switch profile
+    <div class="mb-10 flex items-center justify-between gap-2">
+      <div
+        class="profile-switcher-label text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+      >
+        Switch profile
+      </div>
+      <button
+        type="button"
+        class="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:text-primary"
+        aria-label="Manage profiles"
+        title="Manage profiles"
+        @click="router.push({ path: '/settings/profiles' })"
+      >
+        <Settings2 :size="15" :stroke-width="2" />
+      </button>
     </div>
     <div
       class="profile-switcher-stack flex items-center pl-0.5"
@@ -92,12 +103,6 @@ const onUnlockOpenChange = (open: boolean) => {
 .profile-switcher-label {
   /* Pin the muted color so a parent hover cannot invert or recolor the label. */
   color: hsl(var(--muted-foreground));
-}
-
-/* Fade only while a tooltip is showing, not when the pointer is merely nearby. */
-.profile-switcher:has(.profile-avatar:hover) .profile-switcher-label,
-.profile-switcher:has(.profile-avatar:focus-visible) .profile-switcher-label {
-  opacity: 0;
 }
 
 .profile-switcher-stack {
@@ -230,8 +235,7 @@ const onUnlockOpenChange = (open: boolean) => {
 
 @media (prefers-reduced-motion: reduce) {
   .profile-avatar,
-  .profile-tip,
-  .profile-switcher-label {
+  .profile-tip {
     transition-duration: 0.01ms;
   }
 

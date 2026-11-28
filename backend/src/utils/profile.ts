@@ -71,3 +71,14 @@ export function toPublicProfile(profile: Profile, activeProfileId: string | null
     updatedAt: profile.updatedAt,
   }
 }
+
+export function sortProfilesByCreatedAt<T extends { createdAt: Date; id: string }>(
+  profiles: T[]
+): T[] {
+  return [...profiles].sort((a, b) => {
+    const timeA = new Date(a.createdAt).getTime()
+    const timeB = new Date(b.createdAt).getTime()
+    if (timeA !== timeB) return timeA - timeB
+    return a.id.localeCompare(b.id)
+  })
+}

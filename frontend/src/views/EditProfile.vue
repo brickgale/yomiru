@@ -271,13 +271,10 @@ const onPinConfirmed = async (verifiedPin: string) => {
 </script>
 
 <template>
-  <div
-    v-if="!isNew && !existing"
-    class="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center py-8 text-muted-foreground"
-  >
+  <div v-if="!isNew && !existing" class="flex flex-col items-center py-8 text-muted-foreground">
     Profile not found.
   </div>
-  <div v-else class="flex min-h-[calc(100vh-6rem)] flex-col items-center justify-center py-8">
+  <div v-else class="flex flex-col items-center py-8">
     <div class="w-full max-w-[52rem]">
       <nav class="mb-2.5 text-[13px] text-muted-foreground">
         <router-link

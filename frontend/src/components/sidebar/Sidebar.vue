@@ -73,28 +73,33 @@ const handleNavigate = (navigateFn: () => void) => {
       </div>
 
       <!-- Navigation -->
-      <nav class="space-y-1 p-4">
-        <router-link
-          v-for="item in navItems"
-          :key="item.to"
-          :to="item.to"
-          custom
-          v-slot="{ navigate, href, isExactActive }"
-        >
-          <a
-            :href="href"
-            :class="[
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              isExactActive
-                ? 'bg-primary/10 text-primary border-r-4 border-primary'
-                : 'text-muted-foreground hover:bg-primary/10 hover:text-primary',
-            ]"
-            @click="e => handleNavigate(() => navigate(e))"
+      <nav class="p-4">
+        <div class="mb-2 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Browse
+        </div>
+        <div class="space-y-1">
+          <router-link
+            v-for="item in navItems"
+            :key="item.to"
+            :to="item.to"
+            custom
+            v-slot="{ navigate, href, isExactActive }"
           >
-            <component :is="item.icon" class="h-5 w-5" />
-            {{ item.label }}
-          </a>
-        </router-link>
+            <a
+              :href="href"
+              :class="[
+                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                isExactActive
+                  ? 'bg-primary/10 text-primary border-r-4 border-primary'
+                  : 'text-muted-foreground hover:bg-primary/10 hover:text-primary',
+              ]"
+              @click="e => handleNavigate(() => navigate(e))"
+            >
+              <component :is="item.icon" class="h-5 w-5" />
+              {{ item.label }}
+            </a>
+          </router-link>
+        </div>
       </nav>
 
       <ContinueReading />

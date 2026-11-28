@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { api, setCurrentProfileId, type Profile } from '@/api'
-import { PROFILE_PICKED_SESSION_KEY } from '@/constants/profiles'
+import { PROFILE_PICKED_SESSION_KEY, sortProfilesByCreatedAt } from '@/constants/profiles'
 
 /** Maximum profiles shown in the sidebar switcher. The add button hides at this limit. */
 export const MAX_PROFILES = 5
@@ -52,7 +52,7 @@ export const useProfilesStore = defineStore('profiles', () => {
   const loadProfiles = async () => {
     try {
       const response = await api.getProfiles()
-      profiles.value = response.profiles
+      profiles.value = sortProfilesByCreatedAt(response.profiles)
       applyActiveId(response.activeProfileId ?? response.profiles[0]?.id ?? null)
     } catch (error) {
       console.error('Failed to load profiles:', error)
@@ -91,7 +91,7 @@ export const useProfilesStore = defineStore('profiles', () => {
     pin?: string
   }) => {
     const created = await api.createProfile(input)
-    profiles.value = [...profiles.value, created]
+    profiles.value = sortProfilesByCreatedAt([...profiles.value, created])
     return created
   }
 
