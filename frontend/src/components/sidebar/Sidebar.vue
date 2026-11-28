@@ -3,6 +3,7 @@ import { Library, Scroll, Bookmark, Settings } from 'lucide-vue-next'
 import { Logo } from '@/components/logo'
 import { APP_CONFIG } from '@/constants/app'
 import ProfileSwitcher from './ProfileSwitcher.vue'
+import ContinueReading from './ContinueReading.vue'
 
 interface Props {
   isOpen: boolean
@@ -72,7 +73,7 @@ const handleNavigate = (navigateFn: () => void) => {
       </div>
 
       <!-- Navigation -->
-      <nav class="space-y-1 p-4 flex-1 overflow-y-auto">
+      <nav class="space-y-1 p-4">
         <router-link
           v-for="item in navItems"
           :key="item.to"
@@ -95,6 +96,8 @@ const handleNavigate = (navigateFn: () => void) => {
           </a>
         </router-link>
       </nav>
+
+      <ContinueReading />
 
       <!-- Profile switcher + Settings -->
       <div class="mt-auto flex flex-col border-t border-border px-4 pb-4 pt-4">
