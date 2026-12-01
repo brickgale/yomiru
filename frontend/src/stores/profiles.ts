@@ -49,18 +49,36 @@ export const useProfilesStore = defineStore('profiles', () => {
     }
   }
 
+  let inflight: Promise<void> | null = null
+
   const loadProfiles = async () => {
-    try {
-      const response = await api.getProfiles()
-      profiles.value = sortProfilesByCreatedAt(response.profiles)
-      applyActiveId(response.activeProfileId ?? response.profiles[0]?.id ?? null)
-    } catch (error) {
-      console.error('Failed to load profiles:', error)
-      profiles.value = []
-      applyActiveId(null)
-    } finally {
-      loaded.value = true
+    if (inflight) {
+      await inflight
+      return
     }
+    inflight = (async () => {
+      try {
+        const response = await api.getProfiles()
+        profiles.value = sortProfilesByCreatedAt(response.profiles)
+        applyActiveId(response.activeProfileId ?? response.profiles[0]?.id ?? null)
+      } catch (error) {
+        console.error('Failed to load profiles:', error)
+        profiles.value = []
+        applyActiveId(null)
+      } finally {
+        loaded.value = true
+      }
+    })()
+    try {
+      await inflight
+    } finally {
+      inflight = null
+    }
+  }
+
+  const ensureLoaded = async () => {
+    if (loaded.value) return
+    await loadProfiles()
   }
 
   const selectProfile = async (id: string, pin?: string) => {
@@ -130,6 +148,7 @@ export const useProfilesStore = defineStore('profiles', () => {
     pickedThisSession,
     needsLaunchPicker,
     loadProfiles,
+    ensureLoaded,
     selectProfile,
     markPickedThisSession,
     createProfile,

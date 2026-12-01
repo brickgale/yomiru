@@ -76,11 +76,14 @@ router.afterEach(to => {
   document.title = typeof title === 'string' && title.trim() !== '' ? title : APP_CONFIG.name
 })
 
-router.beforeEach(to => {
+const pinia = createPinia()
+
+router.beforeEach(async to => {
   if (to.meta.layout === 'blank' || to.path.startsWith('/settings/profiles')) {
     return true
   }
-  const profiles = useProfilesStore()
+  const profiles = useProfilesStore(pinia)
+  await profiles.ensureLoaded()
   if (profiles.needsLaunchPicker) {
     const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
     return redirect ? { path: '/who', query: { redirect } } : { path: '/who' }
@@ -88,13 +91,10 @@ router.beforeEach(to => {
   return true
 })
 
-const pinia = createPinia()
-
 const app = createApp(App).use(pinia).use(router)
 
 const start = async () => {
-  const profiles = useProfilesStore(pinia)
-  await profiles.loadProfiles()
+  await router.isReady()
   app.mount('#app')
 }
 
