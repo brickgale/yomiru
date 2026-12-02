@@ -111,9 +111,15 @@ The app will proxy API requests to `http://localhost:3000`
 
 ### Available Scripts
 
-- `npm run dev` - Start dev server with hot reload
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
+- `pnpm dev` / `npm run dev` - Start dev server with hot reload
+- `pnpm build` / `npm run build` - Typecheck and build for production
+- `pnpm preview` / `npm run preview` - Preview production build
+- `pnpm test` / `npm test` - Run component tests once (Vitest)
+- `pnpm test:watch` / `npm run test:watch` - Run component tests in watch mode
+
+### Testing
+
+Component tests use [Vitest](https://vitest.dev/) with [@vue/test-utils](https://test-utils.vuejs.org/) and happy-dom. They live next to the code they cover as `*.spec.ts` files and mock the API client. CI should call `pnpm test` in `frontend/`.
 
 ## API Integration
 
