@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# contents: write creates the annotated tag and the GitHub Release.
+# The job pushes that tag only. It does not commit or push to main.
+# pull-requests: read loads the merged pull request title and head branch.
+#
+# A push is a release when a pull request merged into main has a title
+# starting with "Release:" or "chore: release", or a head branch matching
+# chore/release-v*. The version is read from the two package.json files.
+# Other pushes, including ordinary feature merges, are skipped.
+# This workflow does not build or publish Docker images.
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    if: github.repository == 'brickgale/yomiru'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          ref: ${{ github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/release.mjs
