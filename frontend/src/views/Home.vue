@@ -115,28 +115,26 @@ const loadManga = async () => {
   loading.value = true
   const currentId = ++requestId
 
-  await trackPromise(
-    async () => {
-      try {
-        const response = await withMinimumLoadingTime(() =>
-          api.getManga(currentPage.value, pageSize.value)
-        )
+  await trackPromise(async () => {
+    try {
+      const response = await withMinimumLoadingTime(() =>
+        api.getManga(currentPage.value, pageSize.value)
+      )
 
-        if (currentId !== requestId) return
+      if (currentId !== requestId) return
 
-        mangaList.value = response.data
-        pagination.value = response.pagination
-      } catch (error) {
-        if (currentId !== requestId) return
-        console.error('Failed to load manga:', error)
-        toast.error('Failed to load manga')
-      } finally {
-        if (currentId === requestId) {
-          loading.value = false
-        }
+      mangaList.value = response.data
+      pagination.value = response.pagination
+    } catch (error) {
+      if (currentId !== requestId) return
+      console.error('Failed to load manga:', error)
+      toast.error('Failed to load manga')
+    } finally {
+      if (currentId === requestId) {
+        loading.value = false
       }
     }
-  )
+  })
 }
 
 // Watch for route query changes (page changes)

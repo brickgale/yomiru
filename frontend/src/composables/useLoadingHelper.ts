@@ -5,7 +5,7 @@
  */
 export async function withMinimumLoadingTime<T>(
   operation: () => Promise<T>,
-  minimumDuration = 1000,
+  minimumDuration = 1000
 ): Promise<T> {
   const startTime = Date.now()
 
