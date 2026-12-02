@@ -13,7 +13,7 @@ import path from 'path'
 import { readFileSync } from 'fs'
 import { APP_CONFIG } from './constants/app'
 
-const app = express()
+export const app = express()
 const PORT = parseInt(process.env.PORT || '3000', 10)
 
 // Read version from package.json files
@@ -109,10 +109,12 @@ app.use((req, res) => {
   res.sendFile(path.join(__dirname, '..', 'frontend', 'dist', 'index.html'))
 })
 
-// Start server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://localhost:${PORT}`)
-})
+// Start server (skipped when the API test suite imports the app)
+if (process.env.VITEST !== 'true' && process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://localhost:${PORT}`)
+  })
+}
 
 // Graceful shutdown
 process.on('SIGINT', async () => {
