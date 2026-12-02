@@ -23,7 +23,7 @@ import {
   EditProfile,
 } from './views'
 import { APP_CONFIG } from './constants/app'
-import { useProfilesStore } from './stores/profiles'
+import { profileLaunchGuard } from './router/profileLaunchGuard'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -78,18 +78,7 @@ router.afterEach(to => {
 
 const pinia = createPinia()
 
-router.beforeEach(async to => {
-  if (to.meta.layout === 'blank' || to.path.startsWith('/settings/profiles')) {
-    return true
-  }
-  const profiles = useProfilesStore(pinia)
-  await profiles.ensureLoaded()
-  if (profiles.needsLaunchPicker) {
-    const redirect = to.fullPath && to.fullPath !== '/' ? to.fullPath : undefined
-    return redirect ? { path: '/who', query: { redirect } } : { path: '/who' }
-  }
-  return true
-})
+router.beforeEach(to => profileLaunchGuard(to, pinia))
 
 const app = createApp(App).use(pinia).use(router)
 
