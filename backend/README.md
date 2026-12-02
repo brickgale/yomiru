@@ -182,6 +182,7 @@ Server runs on `http://localhost:3000`
 - `npx prisma migrate dev` - Create and apply migrations
 - `npm run prisma:seed` - Seed the database with initial data (required for `/api/settings`)
 - `npx prisma generate` - Generate Prisma Client
+- `pnpm test` - Run the API test suite (Vitest + SuperTest, throwaway SQLite database)
 
 ### Database Backup & Restore
 
