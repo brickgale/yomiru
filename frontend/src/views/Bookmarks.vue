@@ -41,18 +41,16 @@ const formatRelativeTime = (timestamp: string) => {
 const loadBookmarks = async () => {
   loading.value = true
 
-  await trackPromise(
-    async () => {
-      try {
-        const response = await withMinimumLoadingTime(() => api.getBookmarks())
-        bookmarks.value = response.data
-      } catch (error) {
-        console.error('Failed to load bookmarks:', error)
-      } finally {
-        loading.value = false
-      }
+  await trackPromise(async () => {
+    try {
+      const response = await withMinimumLoadingTime(() => api.getBookmarks())
+      bookmarks.value = response.data
+    } catch (error) {
+      console.error('Failed to load bookmarks:', error)
+    } finally {
+      loading.value = false
     }
-  )
+  })
 }
 
 const openDeleteDialog = (id: string) => {

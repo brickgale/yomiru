@@ -1,8 +1,5 @@
 <template>
-  <div
-    v-if="show"
-    class="fixed top-0 left-0 right-0 z-[100] h-1 bg-primary/20"
-  >
+  <div v-if="show" class="fixed top-0 left-0 right-0 z-[100] h-1 bg-primary/20">
     <div
       class="h-full bg-primary transition-all duration-150 ease-out"
       :style="{ width: `${scrollProgress}%` }"
@@ -29,7 +26,7 @@ const updateScrollProgress = () => {
   // Calculate scroll percentage
   const maxScroll = documentHeight - windowHeight
   const percentage = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0
-  
+
   scrollProgress.value = Math.min(Math.max(percentage, 0), 100)
 }
 
@@ -45,13 +42,16 @@ onUnmounted(() => {
 })
 
 // Add/remove scroll listener based on show prop
-watch(() => props.show, (newShow) => {
-  if (newShow) {
-    window.addEventListener('scroll', updateScrollProgress, { passive: true })
-    updateScrollProgress()
-  } else {
-    window.removeEventListener('scroll', updateScrollProgress)
-    scrollProgress.value = 0
+watch(
+  () => props.show,
+  newShow => {
+    if (newShow) {
+      window.addEventListener('scroll', updateScrollProgress, { passive: true })
+      updateScrollProgress()
+    } else {
+      window.removeEventListener('scroll', updateScrollProgress)
+      scrollProgress.value = 0
+    }
   }
-})
+)
 </script>
