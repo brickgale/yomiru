@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertReleaseVersion,
+  closedPullsPath,
   isReleasePull,
   planRelease,
+  pullsMatchingMergeCommit,
   runRelease,
   selectReleasePulls,
   tagPushRefspec,
@@ -145,6 +147,7 @@ test('tag push refspec is only the version tag', () => {
 
 function harness({
   pulls,
+  closedPulls = [],
   files = {
     'backend/package.json': { version: '2.0.0' },
     'frontend/package.json': { version: '2.0.0' },
@@ -153,8 +156,11 @@ function harness({
   releases = [],
   repo = 'brickgale/yomiru',
   sha = SHA,
+  lookupAttempts = 1,
+  lookupDelayMs = 2000,
 } = {}) {
   const calls = []
+  const sleeps = []
   const published = new Set(releases)
   const localTags = { ...tags }
 
@@ -162,7 +168,15 @@ function harness({
     calls.push([command, ...args])
 
     if (command === 'gh' && args[0] === 'api') {
-      return JSON.stringify(pulls)
+      const endpoint = args.find(arg => typeof arg === 'string' && arg.startsWith('repos/'))
+      if (endpoint.includes('/commits/')) {
+        return JSON.stringify(typeof pulls === 'function' ? pulls() : pulls)
+      }
+      if (endpoint.includes('state=closed')) {
+        const list = typeof closedPulls === 'function' ? closedPulls() : closedPulls
+        return JSON.stringify(list)
+      }
+      throw new Error(`unexpected api ${endpoint}`)
     }
     if (command === 'git' && args[0] === 'fetch') return ''
     if (command === 'git' && args[0] === 'config') return ''
@@ -205,6 +219,7 @@ function harness({
 
   return {
     calls,
+    sleeps,
     localTags,
     published,
     options: {
@@ -213,6 +228,11 @@ function harness({
       runCommand,
       commandOk,
       readFile,
+      lookupAttempts,
+      lookupDelayMs,
+      sleep(ms) {
+        sleeps.push(ms)
+      },
       log() {},
     },
   }
@@ -261,6 +281,12 @@ test('ordinary feature merges do not tag or publish', () => {
     feature.calls.some(call => call[0] === 'git'),
     false
   )
+  assert.equal(
+    feature.calls.some(call =>
+      call.some(arg => typeof arg === 'string' && arg.includes('state=closed'))
+    ),
+    false
+  )
 })
 
 test('a direct push with no pull request does not publish', () => {
@@ -268,6 +294,8 @@ test('a direct push with no pull request does not publish', () => {
   const result = runRelease(direct.options)
   assert.equal(result.action, 'skipped')
   assert.deepEqual(mutations(direct.calls), [])
+  assert.ok(direct.calls.some(call => call.includes(closedPullsPath('brickgale/yomiru'))))
+  assert.deepEqual(direct.sleeps, [])
 })
 
 test('a release uses package.json and ignores the version in the title', () => {
@@ -369,4 +397,139 @@ test('other repositories are skipped', () => {
   const result = runRelease(fork.options)
   assert.equal(result.reason, 'repository')
   assert.deepEqual(fork.calls, [])
+})
+
+test('matches a pull request merged into main by its merge commit', () => {
+  const pulls = [
+    merged({ number: 63, merge_commit_sha: SHA.toUpperCase() }),
+    merged({ number: 64, merge_commit_sha: OTHER }),
+    merged({ number: 65, merge_commit_sha: SHA, base: { ref: 'dev' } }),
+    {
+      ...merged({ number: 66, merge_commit_sha: SHA }),
+      merged_at: null,
+      merged: false,
+      state: 'closed',
+    },
+  ]
+
+  assert.deepEqual(
+    pullsMatchingMergeCommit(pulls, SHA).map(pull => pull.number),
+    [63]
+  )
+  assert.throws(() => pullsMatchingMergeCommit(null, SHA), /did not return a list/)
+})
+
+test('a squash or rebase merge publishes when merge_commit_sha is the pushed commit', () => {
+  const squash = harness({
+    pulls: [],
+    files: {
+      'backend/package.json': { version: '1.4.0' },
+      'frontend/package.json': { version: '1.4.0' },
+    },
+    closedPulls: [
+      merged({
+        number: 63,
+        title: 'Release: v1.4.0',
+        head: { ref: 'chore/release-v1.4.0' },
+        merge_commit_sha: SHA,
+      }),
+      merged({
+        number: 62,
+        title: 'ci: add GitHub Actions CI and release automation',
+        head: { ref: 'cursor/ci-release-workflows-bf94' },
+        merge_commit_sha: OTHER,
+      }),
+    ],
+  })
+
+  const result = runRelease(squash.options)
+  assert.deepEqual(result, {
+    action: 'released',
+    tag: 'v1.4.0',
+    version: '1.4.0',
+    createdTag: true,
+    createdRelease: true,
+  })
+  assert.equal(squash.localTags['v1.4.0'], SHA)
+  assert.deepEqual(gitPushes(squash.calls), [['git', 'push', 'origin', 'refs/tags/v1.4.0']])
+  assert.deepEqual(squash.sleeps, [])
+  assert.ok(squash.calls.some(call => call.includes(closedPullsPath('brickgale/yomiru'))))
+})
+
+test('a squash-merged feature pull request does not publish', () => {
+  const feature = harness({
+    pulls: [],
+    closedPulls: [
+      merged({
+        number: 64,
+        title: 'feat: shelves',
+        head: { ref: 'feat/shelves' },
+        merge_commit_sha: SHA,
+      }),
+    ],
+  })
+
+  const logs = []
+  feature.options.log = message => logs.push(message)
+  const result = runRelease(feature.options)
+  assert.equal(result.action, 'skipped')
+  assert.deepEqual(mutations(feature.calls), [])
+  assert.match(logs.join('\n'), /not a release PR: #64 feat: shelves/)
+})
+
+test('retries while the squash merge commit association is still empty', () => {
+  let closedCalls = 0
+  const squash = harness({
+    pulls: [],
+    lookupAttempts: 3,
+    files: {
+      'backend/package.json': { version: '1.4.0' },
+      'frontend/package.json': { version: '1.4.0' },
+    },
+    closedPulls() {
+      closedCalls += 1
+      if (closedCalls < 3) return []
+      return [
+        merged({
+          number: 63,
+          title: 'Release: v1.4.0',
+          head: { ref: 'chore/release-v1.4.0' },
+          merge_commit_sha: SHA,
+        }),
+      ]
+    },
+  })
+
+  const result = runRelease(squash.options)
+  assert.equal(result.action, 'released')
+  assert.equal(result.tag, 'v1.4.0')
+  assert.equal(closedCalls, 3)
+  assert.deepEqual(squash.sleeps, [2000, 2000])
+})
+
+test('a squash-merged release does not move an existing tag', () => {
+  const moved = harness({
+    pulls: [],
+    tags: { 'v1.4.0': OTHER },
+    releases: ['v1.4.0'],
+    files: {
+      'backend/package.json': { version: '1.4.0' },
+      'frontend/package.json': { version: '1.4.0' },
+    },
+    closedPulls: [
+      merged({
+        number: 63,
+        title: 'chore: release v1.4.0',
+        head: { ref: 'chore/release-v1.4.0' },
+        merge_commit_sha: SHA,
+      }),
+    ],
+  })
+
+  assert.throws(
+    () => runRelease(moved.options),
+    new RegExp(`Refusing to move v1\\.4\\.0 from ${OTHER} to ${SHA}`)
+  )
+  assert.equal(moved.localTags['v1.4.0'], OTHER)
+  assert.deepEqual(mutations(moved.calls), [])
 })
