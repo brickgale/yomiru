@@ -174,6 +174,19 @@ function readPackageVersion(readFile, file) {
   return parsed.version
 }
 
+function parsePullList(raw, label) {
+  let parsed
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    throw new Error(`${label} returned invalid JSON.`)
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error(`${label} did not return a list.`)
+  }
+  return parsed
+}
+
 function pullsForCommit(sha, repo, run) {
   const raw = run('gh', [
     'api',
@@ -183,16 +196,64 @@ function pullsForCommit(sha, repo, run) {
     '-H',
     'Accept: application/vnd.github+json',
   ])
-  let parsed
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    throw new Error('Pull request lookup returned invalid JSON.')
+  return parsePullList(raw, 'Pull request lookup')
+}
+
+// Squash and rebase merges are absent from commits/{sha}/pulls. GitHub still
+// records that commit as the pull request's merge_commit_sha. One page of
+// recently updated closed pull requests is enough: the merge that produced
+// this push is the most recently updated.
+export function closedPullsPath(repo) {
+  return `repos/${repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`
+}
+
+function recentlyClosedPulls(repo, run) {
+  const raw = run('gh', [
+    'api',
+    '--method',
+    'GET',
+    closedPullsPath(repo),
+    '-H',
+    'Accept: application/vnd.github+json',
+  ])
+  return parsePullList(raw, 'Closed pull request lookup')
+}
+
+export function pullsMatchingMergeCommit(pulls, sha) {
+  if (!Array.isArray(pulls)) {
+    throw new Error('Closed pull request lookup did not return a list.')
   }
-  if (!Array.isArray(parsed)) {
-    throw new Error('Pull request lookup did not return a list.')
+  const target = String(sha).toLowerCase()
+  return pulls.filter(pull => {
+    const mergeSha =
+      typeof pull?.merge_commit_sha === 'string' ? pull.merge_commit_sha.toLowerCase() : ''
+    return mergeSha === target && isMergedIntoMain(pull)
+  })
+}
+
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+// The merge commit association can lag the push event by a few seconds.
+const LOOKUP_ATTEMPTS = 4
+const LOOKUP_DELAY_MS = 2000
+
+function resolvePulls(sha, repo, run, log, { attempts, delayMs, sleep }) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const associated = pullsForCommit(sha, repo, run)
+    if (associated.length > 0) return associated
+
+    if (attempt === 1) {
+      log(
+        `No pull request is associated with ${sha}. Checking recently updated closed pull requests for merge commit ${sha}.`
+      )
+    }
+    const matched = pullsMatchingMergeCommit(recentlyClosedPulls(repo, run), sha)
+    if (matched.length > 0) return matched
+    if (attempt < attempts) sleep(delayMs)
   }
-  return parsed
+  return []
 }
 
 function tagCommit(tag, run) {
@@ -254,7 +315,11 @@ export function runRelease(options = {}) {
     return { action: 'skipped', reason: 'repository' }
   }
 
-  const pulls = pullsForCommit(sha, repo, run)
+  const pulls = resolvePulls(sha, repo, run, log, {
+    attempts: options.lookupAttempts ?? LOOKUP_ATTEMPTS,
+    delayMs: options.lookupDelayMs ?? LOOKUP_DELAY_MS,
+    sleep: options.sleep ?? sleepSync,
+  })
   const releasePulls = selectReleasePulls(pulls)
   if (releasePulls.length === 0) {
     log(skipMessage(pulls, sha))

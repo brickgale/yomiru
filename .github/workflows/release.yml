@@ -12,6 +12,11 @@ on:
 # starting with "Release:" or "chore: release", or a head branch matching
 # chore/release-v*. The version is read from the two package.json files.
 # Other pushes, including ordinary feature merges, are skipped.
+#
+# Merge commits show up on commits/{sha}/pulls. Squash and rebase merges do
+# not, so when that list is empty the job looks through recently updated
+# closed pull requests for one whose merge_commit_sha is this push, and
+# retries briefly because that association can lag the push event.
 # This workflow does not build or publish Docker images.
 permissions:
   contents: write

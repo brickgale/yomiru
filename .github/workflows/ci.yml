@@ -5,6 +5,11 @@ on:
     branches: [main]
   push:
     branches: [main]
+  # prepare-release.yml runs this on chore/release-v* with
+  # `gh workflow run ci.yml --ref <branch>`. A GITHUB_TOKEN push does not
+  # start pull_request or push workflows. This dispatch attaches the checks
+  # to that branch's head commit so they show on the release pull request.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -60,4 +65,4 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Test release detection
-        run: node --test .github/scripts/release.test.mjs
+        run: node --test .github/scripts/release.test.mjs .github/scripts/prepare-release.test.mjs
