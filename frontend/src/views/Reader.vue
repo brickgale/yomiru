@@ -15,8 +15,10 @@
       :current-page="currentPage"
       :total-pages="pages.length"
       :webtoon-mode="readerStore.webtoonMode"
+      :bookmarked="isCurrentPageBookmarked"
       @toggle-sidebar="emit('toggle-sidebar')"
       @toggle-view-mode="readerStore.toggleWebtoonMode"
+      @bookmark="handleBookmarkToggle"
     >
       <template #pagination>
         <Pagination
@@ -92,10 +94,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
-import { api, type Manga, type Chapter, type Page } from '@/api'
+import { api, type Manga, type Chapter, type Page, type Bookmark } from '@/api'
 import { Pagination } from '@/components/pagination'
 import { PageViewer } from '@/components/reader'
 import { ReaderHeader } from '@/components/header'
@@ -112,6 +114,7 @@ import {
   DialogTitle,
 } from '@/components/ui'
 import { useReaderStore } from '@/stores/reader'
+import { useProfilesStore } from '@/stores/profiles'
 import { usePageLoading } from '@/composables/usePageLoading'
 
 const emit = defineEmits<{
@@ -121,6 +124,7 @@ const emit = defineEmits<{
 const route = useRoute()
 const router = useRouter()
 const readerStore = useReaderStore()
+const profilesStore = useProfilesStore()
 const { trackPromise } = usePageLoading()
 const manga = ref<Manga | null>(null)
 const chapters = ref<Chapter[]>([])
@@ -131,6 +135,7 @@ const currentPage = ref(0)
 const loading = ref(false)
 const bookmarkDialogOpen = ref(false)
 const bookmarkNote = ref('')
+const mangaBookmarks = ref<Bookmark[]>([])
 const farthestPageReached = ref(0)
 let scrollDebounceTimer: ReturnType<typeof setTimeout> | null = null
 const shouldAutoScroll = ref(false)
@@ -189,6 +194,7 @@ const loadChapterData = async () => {
           shouldAutoScroll.value = readerStore.webtoonMode && currentPage.value > 0
 
           updatePageTitle()
+          await loadMangaBookmarks()
         }
       }
     } catch (error) {
@@ -418,10 +424,61 @@ const goToPage = (page: number) => {
   window.scrollTo({ top: 0, behavior: 'instant' })
 }
 
+const loadMangaBookmarks = async () => {
+  if (!manga.value) {
+    mangaBookmarks.value = []
+    return
+  }
+
+  try {
+    mangaBookmarks.value = await api.getMangaBookmarks(manga.value.id)
+  } catch (error) {
+    console.error('Failed to load manga bookmarks:', error)
+    mangaBookmarks.value = []
+  }
+}
+
+const currentBookmark = computed(() => {
+  if (!manga.value || !currentChapter.value) return null
+  return (
+    mangaBookmarks.value.find(
+      bookmark =>
+        bookmark.mangaId === manga.value!.id &&
+        bookmark.chapterPath === currentChapter.value!.path &&
+        bookmark.pageNumber === currentPage.value
+    ) ?? null
+  )
+})
+
+const isCurrentPageBookmarked = computed(() => currentBookmark.value != null)
+
 const handleBookmark = () => {
   if (!manga.value || !currentChapter.value) return
   bookmarkNote.value = ''
   bookmarkDialogOpen.value = true
+}
+
+const handleBookmarkToggle = async () => {
+  if (!manga.value || !currentChapter.value) return
+  if (currentBookmark.value) {
+    await removeCurrentBookmark()
+    return
+  }
+  handleBookmark()
+}
+
+const removeCurrentBookmark = async () => {
+  const existing = currentBookmark.value
+  if (!existing) return
+
+  try {
+    await api.deleteBookmark(existing.id)
+    mangaBookmarks.value = mangaBookmarks.value.filter(bookmark => bookmark.id !== existing.id)
+    toast.success('Bookmark removed')
+  } catch (error) {
+    console.error('Failed to delete bookmark:', error)
+    toast.error('Failed to remove bookmark')
+  }
 }
 
 const saveBookmark = async () => {
@@ -437,11 +494,19 @@ const saveBookmark = async () => {
     toast.success('Bookmark added!')
     bookmarkDialogOpen.value = false
     bookmarkNote.value = ''
+    await loadMangaBookmarks()
   } catch (error) {
     console.error('Failed to create bookmark:', error)
     toast.error('Failed to add bookmark')
   }
 }
+
+watch(
+  () => profilesStore.activeProfileId,
+  () => {
+    void loadMangaBookmarks()
+  }
+)
 
 watch(currentPage, () => {
   // In webtoon mode, progress is handled by scroll events
@@ -524,7 +589,7 @@ const handleReaderAction = (event: CustomEvent) => {
       router.push(`/v/${manga.value.id}`)
     }
   } else if (event.detail === 'bookmark') {
-    handleBookmark()
+    void handleBookmarkToggle()
   }
 }
 
