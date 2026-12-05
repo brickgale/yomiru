@@ -6,6 +6,7 @@ import { Button } from '@/components/ui'
 import { X } from 'lucide-vue-next'
 import { api } from '@/api'
 import { APP_CONFIG } from '@/constants/app'
+import ColorThemePicker from './ColorThemePicker.vue'
 
 interface Props {
   open: boolean
@@ -124,14 +125,7 @@ watch(
             </div>
 
             <!-- Display Settings -->
-            <div class="space-y-3">
-              <h3 class="text-sm font-semibold">Display</h3>
-              <div class="space-y-2">
-                <p class="text-sm text-muted-foreground">
-                  Display and appearance settings will be added here.
-                </p>
-              </div>
-            </div>
+            <ColorThemePicker />
 
             <!-- About -->
             <div class="space-y-3">

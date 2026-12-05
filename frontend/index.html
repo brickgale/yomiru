@@ -13,6 +13,43 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Yomiru" />
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('yomiru-color-theme')
+          if (!raw) return
+          var s = JSON.parse(raw)
+          if (!s || !s.light || !s.dark) return
+          var decl = function (t) {
+            return (
+              '--primary:' +
+              t.primary +
+              ';--primary-foreground:' +
+              t.primaryForeground +
+              ';--brand-accent:' +
+              t.accent +
+              ';--logo-primary:hsl(' +
+              t.primary +
+              ')'
+            )
+          }
+          var el = document.createElement('style')
+          el.id = 'yomiru-color-theme'
+          el.textContent = ':root{' + decl(s.light) + '}.dark{' + decl(s.dark) + '}'
+          document.head.appendChild(el)
+          var scheme = localStorage.getItem('vueuse-color-scheme')
+          var dark =
+            scheme === 'dark' ||
+            (scheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var t = dark ? s.dark : s.light
+          var root = document.documentElement
+          root.style.setProperty('--primary', t.primary)
+          root.style.setProperty('--primary-foreground', t.primaryForeground)
+          root.style.setProperty('--brand-accent', t.accent)
+          root.style.setProperty('--logo-primary', 'hsl(' + t.primary + ')')
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

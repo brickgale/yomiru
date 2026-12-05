@@ -12,6 +12,8 @@
     --popover-foreground: 20 14.3% 4.1%;
     --primary: 180 65% 28%;
     --primary-foreground: 0 0% 100%;
+    --brand-accent: 180 55% 50%;
+    --logo-primary: hsl(var(--primary));
     --secondary: 60 4.8% 95.9%;
     --secondary-foreground: 24 9.8% 10%;
     --muted: 60 4.8% 95.9%;
@@ -40,6 +42,8 @@
     --popover-foreground: 60 9.1% 97.8%;
     --primary: 180 55% 50%;
     --primary-foreground: 20 14.3% 4.1%;
+    --brand-accent: 180 70% 70%;
+    --logo-primary: hsl(var(--primary));
     --secondary: 12 6.5% 15.1%;
     --secondary-foreground: 60 9.1% 97.8%;
     --muted: 12 6.5% 15.1%;
