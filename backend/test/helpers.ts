@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import request from 'supertest'
 import { app, prisma } from '../src/index'
 
@@ -53,6 +54,21 @@ export async function seedManga(data?: {
       coverImage: data?.coverImage ?? null,
     },
   })
+}
+
+export async function seedMangaWithChapters(
+  chapters: Record<string, number>,
+  data?: { title?: string }
+) {
+  const manga = await seedManga({ title: data?.title })
+  for (const [name, count] of Object.entries(chapters)) {
+    const dir = path.join(manga.path, name)
+    mkdirSync(dir, { recursive: true })
+    for (let i = 1; i <= count; i++) {
+      writeFileSync(path.join(dir, `${String(i).padStart(3, '0')}.jpg`), 'x')
+    }
+  }
+  return manga
 }
 
 export function expectPublicProfile(body: Record<string, unknown>) {

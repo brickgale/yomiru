@@ -46,6 +46,10 @@ async function getMangaCounts(mangaId: string, mangaPath: string): Promise<Manga
   return result
 }
 
+function clampPercent(value: number): number {
+  return Math.min(Math.max(value, 0), 100)
+}
+
 /**
  * @swagger
  * /progress/manga/{mangaId}:
@@ -81,8 +85,12 @@ router.get('/manga/:mangaId', async (req, res) => {
       return res.json(null)
     }
 
-    // Calculate overall progress percentage
+    // overallProgress: series-wide, based on farthest chapter (manga info page)
+    // chapterProgress: last-read page / pages in that chapter (sidebar)
     let overallProgress = 0
+    let chapterProgress: number | null = null
+    let chapterPageCount = 0
+    let chapterPageNumber = 0
 
     try {
       const manga = await prisma.manga.findUnique({
@@ -96,23 +104,40 @@ router.get('/manga/:mangaId', async (req, res) => {
           const farthestChapterIndex = chapters.findIndex(ch => ch === progress.farthestChapterPath)
 
           if (farthestChapterIndex !== -1) {
-            const chapterPageCount = pageCounts[progress.farthestChapterPath] ?? 0
+            const farthestPageCount = pageCounts[progress.farthestChapterPath] ?? 0
 
-            if (chapterPageCount > 0) {
+            if (farthestPageCount > 0) {
               const completedChapters = farthestChapterIndex
-              const currentChapterProgress = (progress.farthestPageNumber + 1) / chapterPageCount
-              const totalProgress = (completedChapters + currentChapterProgress) / chapters.length
-              overallProgress = Math.min(Math.max(totalProgress * 100, 0), 100)
+              const farthestChapterProgress = (progress.farthestPageNumber + 1) / farthestPageCount
+              const totalProgress = (completedChapters + farthestChapterProgress) / chapters.length
+              overallProgress = clampPercent(totalProgress * 100)
             }
+          }
+
+          const lastChapterPageCount = pageCounts[progress.lastChapterPath] ?? 0
+          if (chapters.includes(progress.lastChapterPath) && lastChapterPageCount > 0) {
+            const currentPage = Math.min(
+              Math.max(progress.lastPageNumber + 1, 0),
+              lastChapterPageCount
+            )
+            chapterPageCount = lastChapterPageCount
+            chapterPageNumber = currentPage
+            chapterProgress = clampPercent((currentPage / lastChapterPageCount) * 100)
           }
         }
       }
     } catch (error) {
       console.error('Failed to calculate overall progress:', error)
-      // If calculation fails, just set to 0 and continue
+      // If calculation fails, keep defaults and continue
     }
 
-    res.json({ ...progress, overallProgress })
+    res.json({
+      ...progress,
+      overallProgress,
+      chapterProgress,
+      chapterPageCount,
+      chapterPageNumber,
+    })
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch progress' })
   }
