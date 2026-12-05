@@ -24,6 +24,7 @@ import {
 } from './views'
 import { APP_CONFIG } from './constants/app'
 import { profileLaunchGuard } from './router/profileLaunchGuard'
+import { loadAndApplyColorTheme, watchColorScheme } from './theme'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -81,6 +82,9 @@ const pinia = createPinia()
 router.beforeEach(to => profileLaunchGuard(to, pinia))
 
 const app = createApp(App).use(pinia).use(router)
+
+loadAndApplyColorTheme({ document })
+watchColorScheme({ document })
 
 const start = async () => {
   await router.isReady()

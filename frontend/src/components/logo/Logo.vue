@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { useId } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -13,22 +13,97 @@ const props = withDefaults(
   }
 )
 
-const viewBox = computed(() => '0 0 100 100')
+const maskId = useId()
 </script>
 
 <template>
   <svg
     :width="width"
     :height="height"
-    :viewBox="viewBox"
+    viewBox="91 91 330 330"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    :class="props.class"
+    :class="['block shrink-0 text-primary', props.class]"
+    aria-hidden="true"
   >
-    <rect x="20" y="15" width="60" height="70" rx="5" stroke="currentColor" stroke-width="5" />
-    <rect x="30" y="25" width="40" height="10" fill="currentColor" />
-    <rect x="30" y="40" width="40" height="25" fill="currentColor" opacity="0.3" />
-    <rect x="30" y="70" width="20" height="5" fill="currentColor" />
-    <path d="M65 15V35L72.5 30L80 35V15H65Z" fill="currentColor" />
+    <defs>
+      <mask :id="maskId">
+        <rect x="0" y="0" width="512" height="512" fill="#fff" />
+        <g transform="translate(0 -8)">
+          <polygon
+            points="124,174 230,212 230,262 124,226"
+            fill="#000"
+            stroke="#000"
+            stroke-width="14"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="124,248 168,263 168,326 124,312"
+            fill="#000"
+            stroke="#000"
+            stroke-width="14"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="188,270 230,284 230,350 188,335"
+            fill="#000"
+            stroke="#000"
+            stroke-width="14"
+            stroke-linejoin="round"
+          />
+          <g transform="translate(512 0) scale(-1 1)">
+            <polygon
+              points="124,174 230,212 230,262 124,226"
+              fill="#000"
+              stroke="#000"
+              stroke-width="14"
+              stroke-linejoin="round"
+            />
+            <polygon
+              points="124,248 168,263 168,326 124,312"
+              fill="#000"
+              stroke="#000"
+              stroke-width="14"
+              stroke-linejoin="round"
+            />
+            <polygon
+              points="188,270 230,284 230,350 188,335"
+              fill="#000"
+              stroke="#000"
+              stroke-width="14"
+              stroke-linejoin="round"
+            />
+          </g>
+        </g>
+      </mask>
+    </defs>
+    <g :mask="`url(#${maskId})`">
+      <g transform="translate(0 -8)">
+        <polygon
+          points="104,146 248,198 248,382 104,334"
+          fill="currentColor"
+          stroke="currentColor"
+          stroke-width="20"
+          stroke-linejoin="round"
+        />
+        <g transform="translate(512 0) scale(-1 1)">
+          <polygon
+            points="104,146 248,198 248,382 104,334"
+            fill="currentColor"
+            stroke="currentColor"
+            stroke-width="20"
+            stroke-linejoin="round"
+          />
+        </g>
+      </g>
+    </g>
+    <g transform="translate(0 -8)">
+      <path
+        d="M352 158 L378 149 L378 168 L350 178Z"
+        fill="var(--logo-accent, #39c6c6)"
+        fill-opacity=".72"
+      />
+      <path d="M350 177 L378 167 V247 L364 236 L350 257Z" fill="var(--logo-accent, #39c6c6)" />
+    </g>
   </svg>
 </template>

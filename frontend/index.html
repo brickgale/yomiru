@@ -7,6 +7,44 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes"
     />
+    <meta name="theme-color" content="#197676" />
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('yomiru-color-theme')
+          if (!raw) return
+          var s = JSON.parse(raw)
+          if (!s || !s.light || !s.dark) return
+          var decl = function (t) {
+            return (
+              '--primary:' +
+              t.primary +
+              ';--primary-foreground:' +
+              t.primaryForeground +
+              ';--brand-accent:' +
+              t.accent +
+              ';--logo-accent:hsl(' +
+              t.accent +
+              ');'
+            )
+          }
+          var el = document.createElement('style')
+          el.id = 'yomiru-color-theme'
+          el.textContent = ':root{' + decl(s.light) + '}.dark{' + decl(s.dark) + '}'
+          document.head.appendChild(el)
+          var scheme = localStorage.getItem('vueuse-color-scheme')
+          var dark =
+            scheme === 'dark' ||
+            (scheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var t = dark ? s.dark : s.light
+          var root = document.documentElement
+          root.style.setProperty('--primary', t.primary)
+          root.style.setProperty('--primary-foreground', t.primaryForeground)
+          root.style.setProperty('--brand-accent', t.accent)
+          root.style.setProperty('--logo-accent', 'hsl(' + t.accent + ')')
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
