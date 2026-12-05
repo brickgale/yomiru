@@ -89,9 +89,13 @@ describe('applyColorTheme', () => {
     const style = doc.getElementById('yomiru-color-theme')
     expect(style?.textContent).toContain(stored.light.primary)
     expect(style?.textContent).toContain('--brand-accent:')
-    expect(style?.textContent).toContain('--logo-accent:hsl(')
+    expect(style?.textContent).toContain('--logo-primary:hsl(')
+    expect(style?.textContent).not.toContain('--logo-accent')
     expect(doc.documentElement.style.getPropertyValue('--primary')).toBe(stored.light.primary)
     expect(doc.documentElement.style.getPropertyValue('--brand-accent')).toBe(stored.light.accent)
+    expect(doc.documentElement.style.getPropertyValue('--logo-primary')).toBe(
+      `hsl(${stored.light.primary})`
+    )
     expect(doc.head.lastElementChild).toBe(style)
 
     const meta = doc.querySelector('meta[name="theme-color"]')
@@ -99,7 +103,7 @@ describe('applyColorTheme', () => {
 
     const icon = doc.querySelector<HTMLLinkElement>('link[rel="icon"]')
     expect(icon?.href).toMatch(/^data:image\/svg\+xml/)
-    expect(decodeURIComponent(icon!.href)).toContain(hslChannelsToHex(stored.light.accent))
+    expect(decodeURIComponent(icon!.href)).toContain(hslChannelsToHex(stored.light.primary))
   })
 
   it('uses dark-mode tokens for theme-color when the dark class is present', () => {

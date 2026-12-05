@@ -13,97 +13,92 @@ const props = withDefaults(
   }
 )
 
-const maskId = useId()
+const shadeId = useId()
 </script>
 
 <template>
   <svg
     :width="width"
     :height="height"
-    viewBox="91 91 330 330"
+    viewBox="0 0 512 512"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    :class="['block shrink-0 text-primary', props.class]"
+    :class="['block shrink-0', props.class]"
+    :style="{ '--logo-primary': 'hsl(var(--primary))' }"
     aria-hidden="true"
   >
+    <!-- Marie's logo-tile.svg: rounded primary tile, white book, no ribbon. -->
     <defs>
-      <mask :id="maskId">
-        <rect x="0" y="0" width="512" height="512" fill="#fff" />
-        <g transform="translate(0 -8)">
-          <polygon
-            points="124,174 230,212 230,262 124,226"
-            fill="#000"
-            stroke="#000"
-            stroke-width="14"
-            stroke-linejoin="round"
-          />
-          <polygon
-            points="124,248 168,263 168,326 124,312"
-            fill="#000"
-            stroke="#000"
-            stroke-width="14"
-            stroke-linejoin="round"
-          />
-          <polygon
-            points="188,270 230,284 230,350 188,335"
-            fill="#000"
-            stroke="#000"
-            stroke-width="14"
-            stroke-linejoin="round"
-          />
-          <g transform="translate(512 0) scale(-1 1)">
-            <polygon
-              points="124,174 230,212 230,262 124,226"
-              fill="#000"
-              stroke="#000"
-              stroke-width="14"
-              stroke-linejoin="round"
-            />
-            <polygon
-              points="124,248 168,263 168,326 124,312"
-              fill="#000"
-              stroke="#000"
-              stroke-width="14"
-              stroke-linejoin="round"
-            />
-            <polygon
-              points="188,270 230,284 230,350 188,335"
-              fill="#000"
-              stroke="#000"
-              stroke-width="14"
-              stroke-linejoin="round"
-            />
-          </g>
-        </g>
-      </mask>
+      <linearGradient :id="shadeId" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".12" />
+        <stop offset="1" stop-color="#000" stop-opacity=".22" />
+      </linearGradient>
     </defs>
-    <g :mask="`url(#${maskId})`">
+    <rect width="512" height="512" rx="112" fill="var(--logo-primary, #197a7a)" />
+    <rect width="512" height="512" rx="112" :fill="`url(#${shadeId})`" />
+    <g transform="translate(256 256) scale(1.22) translate(-256 -256)">
       <g transform="translate(0 -8)">
         <polygon
           points="104,146 248,198 248,382 104,334"
-          fill="currentColor"
-          stroke="currentColor"
+          fill="#fff"
+          stroke="#fff"
           stroke-width="20"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="124,174 230,212 230,262 124,226"
+          fill="var(--logo-primary, #197a7a)"
+          stroke="var(--logo-primary, #197a7a)"
+          stroke-width="14"
+          stroke-linejoin="round"
+        />
+        <polygon
+          points="124,248 168,263 168,326 124,312"
+          fill="var(--logo-primary, #197a7a)"
+          stroke="var(--logo-primary, #197a7a)"
+          stroke-width="14"
+          stroke-linejoin="round"
+          opacity=".55"
+        />
+        <polygon
+          points="188,270 230,284 230,350 188,335"
+          fill="var(--logo-primary, #197a7a)"
+          stroke="var(--logo-primary, #197a7a)"
+          stroke-width="14"
           stroke-linejoin="round"
         />
         <g transform="translate(512 0) scale(-1 1)">
           <polygon
             points="104,146 248,198 248,382 104,334"
-            fill="currentColor"
-            stroke="currentColor"
+            fill="#fff"
+            stroke="#fff"
             stroke-width="20"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="124,174 230,212 230,262 124,226"
+            fill="var(--logo-primary, #197a7a)"
+            stroke="var(--logo-primary, #197a7a)"
+            stroke-width="14"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="124,248 168,263 168,326 124,312"
+            fill="var(--logo-primary, #197a7a)"
+            stroke="var(--logo-primary, #197a7a)"
+            stroke-width="14"
+            stroke-linejoin="round"
+            opacity=".55"
+          />
+          <polygon
+            points="188,270 230,284 230,350 188,335"
+            fill="var(--logo-primary, #197a7a)"
+            stroke="var(--logo-primary, #197a7a)"
+            stroke-width="14"
             stroke-linejoin="round"
           />
         </g>
       </g>
-    </g>
-    <g transform="translate(0 -8)">
-      <path
-        d="M352 158 L378 149 L378 168 L350 178Z"
-        fill="var(--logo-accent, #39c6c6)"
-        fill-opacity=".72"
-      />
-      <path d="M350 177 L378 167 V247 L364 236 L350 257Z" fill="var(--logo-accent, #39c6c6)" />
     </g>
   </svg>
 </template>

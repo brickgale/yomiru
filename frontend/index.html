@@ -23,9 +23,9 @@
               t.primaryForeground +
               ';--brand-accent:' +
               t.accent +
-              ';--logo-accent:hsl(' +
-              t.accent +
-              ');'
+              ';--logo-primary:hsl(' +
+              t.primary +
+              ')'
             )
           }
           var el = document.createElement('style')
@@ -41,7 +41,7 @@
           root.style.setProperty('--primary', t.primary)
           root.style.setProperty('--primary-foreground', t.primaryForeground)
           root.style.setProperty('--brand-accent', t.accent)
-          root.style.setProperty('--logo-accent', 'hsl(' + t.accent + ')')
+          root.style.setProperty('--logo-primary', 'hsl(' + t.primary + ')')
         } catch (e) {}
       })()
     </script>

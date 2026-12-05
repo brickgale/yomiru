@@ -170,7 +170,7 @@ export function contrastRatio(a: HslChannels, b: HslChannels): number {
 
 export function colorThemeStyleText(theme: Pick<StoredColorTheme, 'light' | 'dark'>): string {
   const decl = (tokens: ColorThemeTokens) =>
-    `--primary:${tokens.primary};--primary-foreground:${tokens.primaryForeground};--brand-accent:${tokens.accent};--logo-accent:hsl(${tokens.accent});`
+    `--primary:${tokens.primary};--primary-foreground:${tokens.primaryForeground};--brand-accent:${tokens.accent};--logo-primary:hsl(${tokens.primary});`
   return `:root{${decl(theme.light)}}.dark{${decl(theme.dark)}}`
 }
 
@@ -221,13 +221,13 @@ function isDarkScheme(doc: Document = document): boolean {
   return doc.documentElement.classList.contains('dark')
 }
 
-function faviconMarkSvg(primaryHex: string, accentHex: string): string {
-  // Marie's mark, on a rounded primary tile. Mask blacks/whites are left as cutouts.
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${primaryHex}"/><defs><mask id="m"><rect x="0" y="0" width="512" height="512" fill="#fff"/><g transform="translate(0 -8)"><polygon points="124,174 230,212 230,262 124,226" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/><polygon points="124,248 168,263 168,326 124,312" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/><polygon points="188,270 230,284 230,350 188,335" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/><g transform="translate(512 0) scale(-1 1)"><polygon points="124,174 230,212 230,262 124,226" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/><polygon points="124,248 168,263 168,326 124,312" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/><polygon points="188,270 230,284 230,350 188,335" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/></g></g></mask></defs><g mask="url(#m)"><g transform="translate(0 -8)"><polygon points="104,146 248,198 248,382 104,334" fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><g transform="translate(512 0) scale(-1 1)"><polygon points="104,146 248,198 248,382 104,334" fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></g></g></g><g transform="translate(0 -8)"><path d="M352 158 L378 149 L378 168 L350 178Z" fill="${accentHex}" fill-opacity=".72"/><path d="M350 177 L378 167 V247 L364 236 L350 257Z" fill="${accentHex}"/></g></svg>`
+function faviconMarkSvg(primaryHex: string): string {
+  // Marie's favicon composition, themed: rounded primary tile, white book, no ribbon.
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${primaryHex}"/><g transform="translate(0 -8)"><polygon points="104,146 248,198 248,382 104,334" fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><polygon points="124,174 230,212 230,262 124,226" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round"/><polygon points="124,248 168,263 168,326 124,312" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round" opacity=".55"/><polygon points="188,270 230,284 230,350 188,335" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round"/><g transform="translate(512 0) scale(-1 1)"><polygon points="104,146 248,198 248,382 104,334" fill="#fff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/><polygon points="124,174 230,212 230,262 124,226" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round"/><polygon points="124,248 168,263 168,326 124,312" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round" opacity=".55"/><polygon points="188,270 230,284 230,350 188,335" fill="${primaryHex}" stroke="${primaryHex}" stroke-width="14" stroke-linejoin="round"/></g></g></svg>`
 }
 
 export function buildThemedFaviconDataUrl(tokens: ColorThemeTokens): string {
-  const svg = faviconMarkSvg(hslChannelsToHex(tokens.primary), hslChannelsToHex(tokens.accent))
+  const svg = faviconMarkSvg(hslChannelsToHex(tokens.primary))
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
@@ -279,7 +279,7 @@ function assignTokens(el: HTMLElement, tokens: ColorThemeTokens) {
   el.style.setProperty('--primary', tokens.primary)
   el.style.setProperty('--primary-foreground', tokens.primaryForeground)
   el.style.setProperty('--brand-accent', tokens.accent)
-  el.style.setProperty('--logo-accent', `hsl(${tokens.accent})`)
+  el.style.setProperty('--logo-primary', `hsl(${tokens.primary})`)
 }
 
 function updateDocumentChrome(doc: Document, stored: StoredColorTheme) {
