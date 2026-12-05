@@ -32,6 +32,28 @@
       <div class="flex items-center gap-2 flex-shrink-0">
         <slot name="pagination" />
 
+        <!-- Bookmark the current page -->
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                @click="$emit('bookmark')"
+                :variant="bookmarked ? 'default' : 'outline'"
+                size="icon"
+                class="h-9 w-9 flex-shrink-0"
+                :aria-label="bookmarked ? 'Remove bookmark' : 'Add bookmark'"
+                :aria-pressed="bookmarked"
+              >
+                <Bookmark v-if="bookmarked" class="h-4 w-4" />
+                <BookmarkPlus v-else class="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>{{ bookmarked ? 'Remove Bookmark' : 'Add Bookmark' }}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+
         <!-- Right: View Mode Toggle -->
         <TooltipProvider>
           <Tooltip>
@@ -59,18 +81,23 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Menu, GalleryVerticalEnd, BookOpen } from 'lucide-vue-next'
+import { Menu, GalleryVerticalEnd, BookOpen, Bookmark, BookmarkPlus } from 'lucide-vue-next'
 
-defineProps<{
-  mangaTitle: string
-  mangaId: string
-  currentPage: number
-  totalPages: number
-  webtoonMode: boolean
-}>()
+withDefaults(
+  defineProps<{
+    mangaTitle: string
+    mangaId: string
+    currentPage: number
+    totalPages: number
+    webtoonMode: boolean
+    bookmarked?: boolean
+  }>(),
+  { bookmarked: false }
+)
 
 defineEmits<{
   'toggle-sidebar': []
   'toggle-view-mode': []
+  bookmark: []
 }>()
 </script>
