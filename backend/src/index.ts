@@ -101,12 +101,30 @@ app.get('/api/config', (req, res) => {
   })
 })
 
-// Serve static files from frontend build
-app.use(express.static(path.join(__dirname, '..', 'frontend', 'dist')))
+// Serve static files from frontend build.
+// Keep the service worker and web manifest uncached so clients pick up updates.
+const frontendDist = path.join(__dirname, '..', 'frontend', 'dist')
+app.use(
+  express.static(frontendDist, {
+    setHeaders(res, filePath) {
+      const filename = path.basename(filePath)
+      if (
+        filename === 'sw.js' ||
+        filename === 'registerSW.js' ||
+        filename.endsWith('.webmanifest')
+      ) {
+        res.setHeader('Cache-Control', 'no-cache')
+      }
+      if (filename.endsWith('.webmanifest')) {
+        res.setHeader('Content-Type', 'application/manifest+json')
+      }
+    },
+  })
+)
 
 // Catch-all route for SPA - serve index.html for all non-API routes
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'frontend', 'dist', 'index.html'))
+  res.sendFile(path.join(frontendDist, 'index.html'))
 })
 
 // Start server (skipped when the API test suite imports the app)
