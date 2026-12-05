@@ -66,6 +66,9 @@ export interface ReadingProgress {
   farthestPageNumber: number
   updatedAt: string
   overallProgress?: number
+  chapterProgress?: number | null
+  chapterPageCount?: number
+  chapterPageNumber?: number
 }
 
 export interface Config {

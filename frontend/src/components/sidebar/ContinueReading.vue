@@ -11,7 +11,8 @@ interface ContinueItem {
   title: string
   chapter: string
   page: number
-  progress: number
+  pageCount: number | null
+  progress: number | null
   coverUrl?: string
   to: { path: string; query: { page: string } }
 }
@@ -28,11 +29,35 @@ const chapterNumber = (chapterPath: string) => {
   return match ? match[1] : name
 }
 
+const chapterLabel = (item: ContinueItem) =>
+  item.pageCount
+    ? `Ch. ${item.chapter} · ${item.page}/${item.pageCount}`
+    : `Ch. ${item.chapter} · Pg ${item.page}`
+
 const toItem = async (entry: ReadingHistory): Promise<ContinueItem> => {
-  let progress = 0
+  let chapterPath = entry.chapterPath
+  let lastPageNumber = entry.pageNumber
+  let page = entry.pageNumber + 1
+  let progress: number | null = null
+  let pageCount: number | null = null
+
   try {
     const result = await api.getProgress(entry.mangaId)
-    progress = result?.overallProgress ?? 0
+    if (result) {
+      chapterPath = result.lastChapterPath
+      lastPageNumber = result.lastPageNumber
+      page = result.lastPageNumber + 1
+      if (
+        result.chapterPageCount &&
+        result.chapterPageCount > 0 &&
+        result.chapterProgress != null
+      ) {
+        progress = result.chapterProgress
+        pageCount = result.chapterPageCount
+        page = result.chapterPageNumber ?? page
+        if (page > pageCount) page = pageCount
+      }
+    }
   } catch (error) {
     console.error('Failed to load progress:', error)
   }
@@ -40,13 +65,14 @@ const toItem = async (entry: ReadingHistory): Promise<ContinueItem> => {
   return {
     id: entry.id,
     title: entry.manga?.title || 'Unknown',
-    chapter: chapterNumber(entry.chapterPath),
-    page: entry.pageNumber + 1,
+    chapter: chapterNumber(chapterPath),
+    page,
+    pageCount,
     progress,
     coverUrl: getCoverUrl(entry.manga),
     to: {
-      path: `/v/${entry.mangaId}/chapter/${encodeURIComponent(entry.chapterPath)}`,
-      query: { page: entry.pageNumber.toString() },
+      path: `/v/${entry.mangaId}/chapter/${encodeURIComponent(chapterPath)}`,
+      query: { page: String(lastPageNumber) },
     },
   }
 }
@@ -103,10 +129,23 @@ watch([activeProfileId, () => route.fullPath], load, { immediate: true })
         >
           {{ item.title }}
         </div>
-        <div class="mt-0.5 text-[11px] text-muted-foreground">
-          Ch {{ item.chapter }} · Pg {{ item.page }}
+        <div class="mt-0.5 text-[11px] text-muted-foreground" :title="chapterLabel(item)">
+          {{ chapterLabel(item) }}
         </div>
-        <div class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          v-if="item.progress != null"
+          class="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          :aria-valuenow="Math.round(item.progress)"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="
+            item.pageCount
+              ? `Chapter ${item.chapter}, page ${item.page} of ${item.pageCount}`
+              : undefined
+          "
+          :title="chapterLabel(item)"
+        >
           <div
             class="h-full rounded-full bg-primary"
             :style="{ width: `${Math.min(Math.max(item.progress, 0), 100)}%` }"
