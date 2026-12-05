@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createRouter, createWebHistory } from 'vue-router'
+import { registerSW } from 'virtual:pwa-register'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -81,6 +82,10 @@ const pinia = createPinia()
 router.beforeEach(to => profileLaunchGuard(to, pinia))
 
 const app = createApp(App).use(pinia).use(router)
+
+if (import.meta.env.PROD) {
+  registerSW({ immediate: true })
+}
 
 const start = async () => {
   await router.isReady()
